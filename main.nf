@@ -12,6 +12,7 @@ include { nanoq as nanoq_pre_filter }  from './modules/long_read_qc.nf'
 include { nanoq as nanoq_post_filter } from './modules/long_read_qc.nf'
 include { merge_nanoq_reports }        from './modules/long_read_qc.nf'
 include { unicycler }                  from './modules/unicycler.nf'
+include { hybracter }                  from './modules/hybracter.nf'
 include { prokka }                     from './modules/prokka.nf'
 include { bakta }                      from './modules/bakta.nf'
 include { quast }                      from './modules/quast.nf'
@@ -39,8 +40,18 @@ workflow {
 	    ch_fastq = Channel.fromPath(params.samplesheet_input).splitCsv(header: true).map{ it -> [it['ID'], [it['R1'], it['R2'], it['LONG']]] }
 	    ch_short_reads = ch_fastq.map{ it -> [it[0], [it[1][0], it[1][1]]] }
 	    ch_long_reads = ch_fastq.map{ it -> [it[0], it[1][2]] }
+	} else if (params.hybrid_hybracter) {
+	    ch_assembly_mode = Channel.of("hybrid_hybracter")
+	    ch_fastq = Channel.fromPath(params.samplesheet_input).splitCsv(header: true).map{ it -> [it['ID'], [it['R1'], it['R2'], it['LONG']]] }
+	    ch_short_reads = ch_fastq.map{ it -> [it[0], [it[1][0], it[1][1]]] }
+	    ch_long_reads = ch_fastq.map{ it -> [it[0], it[1][2]] }	
 	} else if (params.long_only) {
 	    ch_assembly_mode = Channel.of("long")
+	    ch_fastq = Channel.fromPath(params.samplesheet_input).splitCsv(header: true).map{ it -> [it['ID'], [it['LONG']]] }
+	    ch_short_reads = Channel.of()
+	    ch_long_reads = ch_fastq
+	} else if (params.long_only_hybracter) {
+	    ch_assembly_mode = Channel.of("long_only_hybracter")
 	    ch_fastq = Channel.fromPath(params.samplesheet_input).splitCsv(header: true).map{ it -> [it['ID'], [it['LONG']]] }
 	    ch_short_reads = Channel.of()
 	    ch_long_reads = ch_fastq
